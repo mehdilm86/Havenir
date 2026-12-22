@@ -1,0 +1,29 @@
+name: Publier Havenir 2.0.6
+on:
+  push:
+    branches: [main]
+    paths: ['.distribution/2.0.6/*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assembler et vérifier le paquet signé
+        run: |
+          cat .distribution/2.0.6/part-* > Havenir.apk
+          echo 'dd2212b4cf22653f23c39e8d32a464d4c93015c05f1d87be6f0fee7c0d460225  Havenir.apk' | sha256sum --check
+      - name: Publier le fichier Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.6 Havenir.apk --target "$GITHUB_SHA" --latest --title 'Havenir 2.0.6 • Android' --notes 'Version d’essai gratuite pour Android 8 ou plus récent. Téléchargez Havenir.apk ci-dessous puis ouvrez le fichier sur votre téléphone Android. La version 2.0.6 remplace Mon Avenir 2.0.5. Le mode direct et le mode complet ont des profils séparés. Les informations de formation sont à confirmer auprès des établissements.'
+      - name: Confirmer le téléchargement public sans connexion
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 'https://github.com/mehdilm86/Havenir/releases/latest/download/Havenir.apk' -o public.apk
+          cmp Havenir.apk public.apk
